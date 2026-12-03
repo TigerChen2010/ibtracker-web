@@ -1,4 +1,4 @@
-<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#faf9f5;color:#141413}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style><link rel="manifest" href="/manifest.webmanifest"><link rel="apple-touch-icon" href="/icons/claude-light-180.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="IB Tracker"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="theme-color" content="#FAF9F5"><meta name="description" content="IB Tracker: your IB timetable, tasks, tests and coursework, on your phone."><script>window.__IBWEB_BUILT="2026-11-14T09:44:11Z";document.documentElement.classList.add("ibweb");if(matchMedia("(max-width: 620px)").matches)document.documentElement.classList.add("ibphone");</script><style id="ibPhoneCss">
+<!doctype html><html><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#faf9f5;color:#141413}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style><link rel="manifest" href="/manifest.webmanifest"><link rel="apple-touch-icon" href="/icons/claude-light-180.png"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="IB Tracker"><meta name="apple-mobile-web-app-status-bar-style" content="default"><meta name="theme-color" content="#FAF9F5"><meta name="description" content="IB Tracker: your IB timetable, tasks, tests and coursework, on your phone."><script>window.__IBWEB_BUILT="2026-12-03T17:06:37Z";document.documentElement.classList.add("ibweb");if(matchMedia("(max-width: 620px)").matches)document.documentElement.classList.add("ibphone");</script><style id="ibPhoneCss">
 /* ================= IB Tracker on iPhone (web version only, 620px wide or less) ================= */
 #ibPhone{display:none}
 html.ibphone,html.ibphone body{height:100%;overflow:hidden;background:var(--bg)}
@@ -9090,7 +9090,18 @@ html.ibphone.ibfull .pt-task-row{flex-wrap:wrap;row-gap:6px}html.ibphone.ibfull 
   setInterval(autoFocusTick, 15000);
   setTimeout(autoFocusTick, 2500);
 
+  // You pressed Stop: any study block that's on right now counts as handled, so the auto-focus check
+  // doesn't start it again 15 s later (it did when you'd started that session yourself).
+  function markRunningBlocksHandled() {
+    var n = new Date(), iso = isoDay(n), nm = n.getHours() * 60 + n.getMinutes() + n.getSeconds() / 60;
+    state.focusAuto = state.focusAuto && state.focusAuto.day === iso ? state.focusAuto : { day: iso, keys: [] };
+    calBlocks(iso).forEach(function (b) {
+      var key = iso + "|" + b.id + "|" + b.start;
+      if (b.start <= nm && nm < b.start + b.dur && state.focusAuto.keys.indexOf(key) < 0) state.focusAuto.keys.push(key);
+    });
+  }
   function focusFinished(fin) {
+    if (fin && !fin.completed) markRunningBlocksHandled();
     if (fin) { autoFocusKey = null; autoFocusMsg = ""; }
     if (webFocus) { webFocus = null; focusSt = null; }
     if (!fin) { renderFocusBar(); return; }
